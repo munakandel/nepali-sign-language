@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nepali Sign Language alphabet, live | Muna Kandel</title>
+<meta name="description" content="Sign a Nepali letter to your webcam and see it recognized live. 36 consonants and 13 vowels, running entirely in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Nepali Sign Language alphabet</h1>
+    <p class="sub">Sign a letter to your camera and it's recognized live. Everything runs in your browser; no video leaves your device.</p>
+  </div>
+  <nav class="modes" role="tablist" aria-label="Mode">
+    <button role="tab" aria-selected="true" data-mode="free" id="tab-free">Recognize</button>
+    <button role="tab" aria-selected="false" data-mode="practice" id="tab-practice">Practice</button>
+  </nav>
+</header>
+
+<main class="stage">
+  <section class="cam" aria-label="Camera">
+    <div class="video-wrap" id="video-wrap">
+      <video id="video" playsinline muted></video>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <div class="cam-msg" id="cam-msg">
+        <p id="cam-text">Turn on your camera to start. Hold one hand up, palm toward the camera, about an arm's length away.</p>
+        <button class="btn" id="start" type="button" disabled>Loading the hand tracker…</button>
+        <label class="upload">or try a photo <input type="file" id="photo" accept="image/*"></label>
+      </div>
+    </div>
+    <p class="hint" id="hint">Tip: plain background, good light, one hand in view.</p>
+  </section>
+
+  <section class="readout" aria-live="polite">
+    <div id="practice-box" class="practice" hidden>
+      <p class="target-label">Sign this letter</p>
+      <div class="target"><span id="target-letter">क</span><span id="target-roman">ka</span></div>
+      <img id="target-img" alt="" class="target-img">
+      <p class="streak">Score <b id="score">0</b> <button class="link" id="skip" type="button">Skip</button></p>
+    </div>
+    <div class="result">
+      <div class="big" id="big"></div>
+      <div class="roman" id="roman">waiting for a hand</div>
+      <div class="meter" aria-hidden="true"><i id="conf-bar"></i></div>
+      <p class="conf" id="conf"></p>
+    </div>
+    <ol class="alts" id="alts"></ol>
+  </section>
+</main>
+
+<section class="chart" aria-labelledby="chart-h">
+  <h2 id="chart-h">The alphabet</h2>
+  <p class="chart-note">The letter being recognized lights up. In Practice mode, click any letter to practice it.</p>
+  <h3>Consonants</h3>
+  <div class="grid" id="grid-c"></div>
+  <h3>Vowels</h3>
+  <div class="grid" id="grid-v"></div>
+</section>
+
+<section class="about">
+  <h2>How it works</h2>
+  <div class="about-grid">
+    <p><b>1. Find the hand.</b> MediaPipe tracks 21 points on your fingers and knuckles in each camera frame.</p>
+    <p><b>2. Make it position-proof.</b> The points are shifted, scaled and mirrored so that where your hand is, how big it looks, and which hand you use don't matter.</p>
+    <p><b>3. Classify.</b> A small neural network (about 58,000 weights) picks one of the 49 letters, averaged over the last few frames.</p>
+  </div>
+  <p id="acc-line" class="acc"></p>
+  <p class="credit">Trained on the <a href="https://doi.org/10.1016/j.dib.2024.110080" target="_blank" rel="noopener">NSL23 dataset</a> by Jhuma Sunuwar, Samarjeet Borah and Aditi Kharga (Sikkim Manipal University, CC BY 4.0). Built by <a href="https://munakandel.com.np" target="_top">Muna Kandel</a>. <a href="https://github.com/munakandel/nepali-sign-language" target="_blank" rel="noopener">Code and results</a>.</p>
+</section>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

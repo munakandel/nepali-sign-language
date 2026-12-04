@@ -1,0 +1,33 @@
+{
+  "frames": 12967,
+  "videos_with_hands": 685,
+  "signers": {
+    "S1": 3818,
+    "S2": 3746,
+    "S3": 1440,
+    "V?": 3246
+  },
+  "excluded": {
+    "S7": "filmed from above/behind the hand, unlike a webcam view"
+  },
+  "leave_one_signer_out": {
+    "S1": {
+      "frame_acc": 0.7427972760607648,
+      "video_acc": 0.7794871794871795,
+      "letters": 49
+    },
+    "S2": {
+      "frame_acc": 0.7458622530699413,
+      "video_acc": 0.7846153846153846,
+      "letters": 49
+    },
+    "S3": {
+      "frame_acc": 0.6118055555555556,
+      "video_acc": 0.7777777777777778,
+      "letters": 36
+    }
+  },
+  "loso_mean_frame_acc": 0.700155028228754,
+  "loso_mean_video_acc": 0.7806267806267807,
+  "random_frame_split_acc": 0.9767346938775511
+}
