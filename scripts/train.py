@@ -12,6 +12,7 @@ This is the honest measure of how the model will do on a new person.
 A random frame split is also reported to show how much it overstates accuracy
 (frames from the same video are near-duplicates).
 """
+import glob
 import itertools
 import json
 import os
@@ -73,7 +74,7 @@ def model():
                          early_stopping=True, n_iter_no_change=15, random_state=0)
 
 
-N_AUG = 3
+N_AUG = 2
 
 
 def build(rows, aug=False):
@@ -108,10 +109,7 @@ def main():
     for pts, vid, h in zip(X, V, H):
         frames[int(vid)].append((to_pixels(pts, aspect[int(vid)]), h))
 
-    # Signer S7 was filmed from above/behind the hand (a first-person viewpoint),
-    # unlike every other signer, who faces the camera as a webcam user would.
-    # S7 is therefore left out of training and evaluation.
-    EXCLUDED = {"S7"}
+    EXCLUDED = set()
 
     # ---------- rows by signer ----------
     rows = defaultdict(list)       # signer -> [(pts, handed, letter)]
@@ -121,18 +119,27 @@ def main():
             continue
         r = [(p, h, it["letter"]) for p, h in frames[i]]
         rows[it["signer"]] += r
-        vids[it["signer"]][i] = r
+        if not it.get("resolved"):          # model-assigned labels are never scored
+            vids[it["signer"]][i] = r
+
+    # whole-alphabet videos labelled by align_long_videos.py: training only
+    aligned = defaultdict(int)
+    for f in sorted(glob.glob("data/aligned/*.npz")):
+        z = np.load(f)
+        s_ = str(z["signer"]); a_ = float(z["aspect"])
+        for p, h, l in zip(z["X"], z["handed"], z["letter"]):
+            rows[s_].append((to_pixels(p, a_), str(h), str(l))); aligned[s_] += 1
 
     metrics = {"frames": int(len(X)), "videos_with_hands": len(frames),
                "signers": {s: len(r) for s, r in rows.items()},
-               "excluded": {"S7": "filmed from above/behind the hand, unlike a webcam view"}}
+               "aligned_frames": {}}
 
     # ---------- leave-one-signer-out ----------
-    test_signers = ["S1", "S2", "S3"]
+    test_signers = sorted(vids, key=lambda x: int(x[1:]))   # every signer with per-letter clips
     loso, per_letter = {}, defaultdict(lambda: [0, 0])
     for s in test_signers:
         train = [r for t, rr in rows.items() if t != s for r in rr]
-        test = rows[s]
+        test = [r for rr in vids[s].values() for r in rr]
         if not test:
             continue
         clf = model().fit(*build(train, aug=True))
@@ -144,6 +151,7 @@ def main():
         for t, p in zip(yt, pred):
             per_letter[t][0] += t == p; per_letter[t][1] += 1
         print(s, loso[s], flush=True)
+    metrics["aligned_frames"] = dict(aligned)
     metrics["leave_one_signer_out"] = loso
     metrics["loso_mean_frame_acc"] = float(np.mean([v["frame_acc"] for v in loso.values()]))
     metrics["loso_mean_video_acc"] = float(np.mean([v["video_acc"] for v in loso.values()]))

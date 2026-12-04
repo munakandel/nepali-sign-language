@@ -15,6 +15,36 @@ const PRACTICE_OK = 0.30;   // practice: target letter's probability that counts
 
 let model, landmarker, running = false, probs = null, mode = "free";
 let target = null, score = 0, hold = 0, lastVideoTime = -1, aspect = 4 / 3;
+let lastFeat = null, recording = null;
+
+// ---------- "Save my sign": the user's own examples, kept in this browser ----------
+// Each saved sign is a list of feature vectors. A live frame close to one of them
+// (distance well below the gap between different letters, see README) gets that
+// letter's probability boosted, so the demo adapts to the user's hand and camera.
+const STORE_KEY = "nsl-my-signs-v1";
+const MATCH_SCALE = 0.6;    // feature distance at which a saved sign counts ~37%
+const MATCH_WEIGHT = 4;     // how strongly a close match outweighs the base model
+const RECORD_MS = 1500, MAX_PER_LETTER = 60;
+let mySigns = {};
+try { mySigns = JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); } catch { mySigns = {}; }
+const saveSigns = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(mySigns)); } catch {} };
+
+function personalize(p, f) {
+  const keys = Object.keys(mySigns);
+  if (!keys.length) return p;
+  const out = p.slice();
+  for (const k of keys) {
+    let best = Infinity;
+    for (const g of mySigns[k]) {
+      let d = 0;
+      for (let i = 0; i < g.length; i++) { const t = g[i] - f[i]; d += t * t; }
+      if (d < best) best = d;
+    }
+    out[+k] += MATCH_WEIGHT * Math.exp(-best / (MATCH_SCALE * MATCH_SCALE));
+  }
+  const z = out.reduce((a, b) => a + b, 0);
+  return out.map((v) => v / z);
+}
 const video = $("#video"), canvas = $("#overlay"), ctx = canvas.getContext("2d");
 
 // ---------- the classifier (must match normalize_many() in train.py) ----------
@@ -103,6 +133,7 @@ function noHand() {
 function setTarget(i) {
   target = i ?? Math.floor(Math.random() * model.classes.length);
   hold = 0;
+  if ($("#record-msg")) $("#record-msg").textContent = "";
   const c = model.classes[target];
   $("#target-letter").textContent = c.letter;
   $("#target-roman").textContent = c.roman;
@@ -111,6 +142,30 @@ function setTarget(i) {
   img.alt = `Reference: how ${c.letter} (${c.roman}) is signed`;
   img.onerror = () => { img.hidden = true; };
   img.onload = () => { img.hidden = false; };
+}
+
+function updateMySigns() {
+  const n = Object.keys(mySigns).length;
+  $("#my-count").textContent = n ? `Your saved signs: ${n} letter${n === 1 ? "" : "s"}` : "No saved signs yet";
+  $("#clear-signs").hidden = !n;
+  document.querySelectorAll(".cell").forEach((b) => b.classList.toggle("mine", !!mySigns[b.dataset.i]));
+}
+
+function recordSign() {
+  if (!running || target === null || recording) return;
+  const btn = $("#record"), msg = $("#record-msg");
+  recording = [];
+  btn.disabled = true; btn.textContent = "Hold the sign still…";
+  msg.textContent = "";
+  setTimeout(() => {
+    const got = recording; recording = null;
+    btn.disabled = false; btn.textContent = "Save my sign";
+    const c = model.classes[target];
+    if (got.length < 5) { msg.textContent = "No hand was seen. Keep your hand in view and try again."; return; }
+    mySigns[target] = (mySigns[target] || []).concat(got).slice(-MAX_PER_LETTER);
+    saveSigns(); updateMySigns();
+    msg.textContent = `Saved. ${c.letter} (${c.roman}) now recognizes your version of the sign.`;
+  }, RECORD_MS);
 }
 
 function setMode(m) {
@@ -138,7 +193,10 @@ function handle(result) {
   draw(lm);
   if (!lm) return noHand();
   const isLeft = result.handednesses?.[0]?.[0]?.categoryName === "Left";
-  const p = classify(featurize(lm, isLeft, aspect));
+  const f = featurize(lm, isLeft, aspect);
+  lastFeat = f;
+  if (recording) recording.push(f);
+  const p = personalize(classify(f), f);
   probs = probs ? probs.map((v, i) => v * (1 - SMOOTH) + p[i] * SMOOTH) : p;
   show(probs);
 }
@@ -163,8 +221,10 @@ async function startCamera() {
     aspect = video.videoWidth / video.videoHeight;
     await landmarker.setOptions({ runningMode: "VIDEO" });
     $("#cam-msg").hidden = true;
+    $("#cam-msg").style.display = "none";
     $("#video-wrap").classList.add("live");
     running = true; loop();
+    $("#record").disabled = false;
   } catch (e) {
     btn.disabled = false; btn.textContent = "Try again";
     $("#cam-text").textContent = e.name === "NotAllowedError"
@@ -191,13 +251,19 @@ async function fromPhoto(file) {
 }
 
 async function init() {
-  [model] = await Promise.all([fetch("model.json").then((r) => r.json())]);
+  [model] = await Promise.all([fetch("model.json?v=4").then((r) => r.json())]);
   buildGrid();
-  fetch("metrics.json").then((r) => (r.ok ? r.json() : null)).then((m) => {
+  updateMySigns();
+  fetch("metrics.json?v=4").then((r) => (r.ok ? r.json() : null)).then((m) => {
     if (m) $("#acc-line").textContent = `Tested on people it never saw during training, it names the right letter for ${Math.round(m.loso_mean_video_acc * 100)}% of signs (averaged over each sign's frames).`;
   }).catch(() => {});
   document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
   $("#skip").addEventListener("click", () => setTarget());
+  $("#record").addEventListener("click", recordSign);
+  $("#clear-signs").addEventListener("click", () => {
+    mySigns = {}; saveSigns(); updateMySigns();
+    $("#record-msg").textContent = "Your saved signs were removed from this browser.";
+  });
   $("#start").addEventListener("click", startCamera);
   $("#photo").addEventListener("change", (e) => e.target.files[0] && fromPhoto(e.target.files[0]));
   try {

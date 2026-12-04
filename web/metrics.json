@@ -1,33 +1,74 @@
 {
-  "frames": 12967,
-  "videos_with_hands": 685,
+  "frames": 11885,
+  "videos_with_hands": 606,
   "signers": {
-    "S1": 3818,
-    "S2": 3746,
-    "S3": 1440,
-    "V?": 3246
+    "S1": 3837,
+    "S2": 3748,
+    "S3": 1991,
+    "S7": 720,
+    "S8": 720,
+    "S10": 720,
+    "S11": 720,
+    "S12": 700,
+    "S13": 1177,
+    "S14": 201,
+    "S4": 719,
+    "S5": 343,
+    "S6": 552,
+    "S9": 1327
   },
-  "excluded": {
-    "S7": "filmed from above/behind the hand, unlike a webcam view"
+  "aligned_frames": {
+    "S13": 1177,
+    "S14": 201,
+    "S3": 1271,
+    "S4": 719,
+    "S5": 343,
+    "S6": 552,
+    "S9": 1327
   },
   "leave_one_signer_out": {
     "S1": {
-      "frame_acc": 0.7765845992666317,
-      "video_acc": 0.8102564102564103,
+      "frame_acc": 0.8251237946312223,
+      "video_acc": 0.8469387755102041,
       "letters": 49
     },
     "S2": {
-      "frame_acc": 0.7802989855846236,
-      "video_acc": 0.8205128205128205,
+      "frame_acc": 0.9095517609391676,
+      "video_acc": 0.9641025641025641,
       "letters": 49
     },
     "S3": {
-      "frame_acc": 0.5277777777777778,
-      "video_acc": 0.6527777777777778,
+      "frame_acc": 0.675,
+      "video_acc": 0.8055555555555556,
       "letters": 36
+    },
+    "S7": {
+      "frame_acc": 0.89375,
+      "video_acc": 0.875,
+      "letters": 24
+    },
+    "S8": {
+      "frame_acc": 0.9416666666666667,
+      "video_acc": 0.9583333333333334,
+      "letters": 24
+    },
+    "S10": {
+      "frame_acc": 0.9604166666666667,
+      "video_acc": 0.9583333333333334,
+      "letters": 24
+    },
+    "S11": {
+      "frame_acc": 0.9833333333333333,
+      "video_acc": 1.0,
+      "letters": 24
+    },
+    "S12": {
+      "frame_acc": 0.9479166666666666,
+      "video_acc": 0.9583333333333334,
+      "letters": 24
     }
   },
-  "loso_mean_frame_acc": 0.6948871208763444,
-  "loso_mean_video_acc": 0.7611823361823361,
-  "random_frame_split_acc": 0.9844897959183674
+  "loso_mean_frame_acc": 0.8920948611129653,
+  "loso_mean_video_acc": 0.9208246118960405,
+  "random_frame_split_acc": 0.9854077253218884
 }

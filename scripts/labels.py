@@ -35,18 +35,20 @@ ROMAN = {
     "E": "ए", "AI": "ऐ", "O": "ओ", "AU": "औ", "AM": "अं", "AH": "अः",
 }
 
-# Signer S7 used a different spelling. Unambiguous ones are mapped here;
+# Signers filmed as hand close-ups (S7, S8, S10, S11, S12) used a different spelling.
+CLOSEUP_SIGNERS = {"S7", "S8", "S10", "S11", "S12"}
+# Signer S7 (and the other close-up signers) used a different spelling. Unambiguous ones are mapped here;
 # the ambiguous pairs (D/DA, T/TA, N/NA, SHA/SHHA, THA/THH, DHA/DHHA) are
 # resolved from the data in train.py and reported there.
 S7_ROMAN = {
     "BA": "ब", "BHA": "भ", "CHA": "च", "CHHA": "छ", "FA": "फ", "GA": "ग", "GHA": "घ",
     "GYA": "ज्ञ", "HA": "ह", "JA": "ज", "JHA": "झ", "KA": "क", "KHA": "ख", "KSH": "क्ष",
-    "LA": "ल", "MA": "म", "NGA": "ङ", "NYA": "ञ", "PA": "प", "RA": "र", "SA": "स",
+    "LA": "ल", "MA": "म", "NGA": "ङ", "ANGA": "ङ", "NYA": "ञ", "PA": "प", "RA": "र", "SA": "स",
     "TRA": "त्र", "WA": "व", "YA": "य",
 }
 S7_AMBIGUOUS = {
     "D": ("ड", "द"), "DA": ("ड", "द"), "DHA": ("ढ", "ध"), "DHHA": ("ढ", "ध"),
-    "T": ("ट", "त"), "TA": ("ट", "त"), "THA": ("ठ", "थ"), "THH": ("ठ", "थ"),
+    "T": ("ट", "त"), "TA": ("ट", "त"), "THA": ("ठ", "थ"), "THH": ("ठ", "थ"), "THHA": ("ठ", "थ"),
     "N": ("ण", "न"), "NA": ("ण", "न"), "SHA": ("श", "ष"), "SHHA": ("श", "ष"),
 }
 
@@ -62,7 +64,7 @@ def parse(path):
         key = key.replace("अा", "आ")
         return signer, (key if key in INDEX else None), None
     key = key.upper()
-    if signer == "S7":
+    if signer in CLOSEUP_SIGNERS:
         if key in S7_ROMAN:
             return signer, S7_ROMAN[key], None
         return signer, None, S7_AMBIGUOUS.get(key)
