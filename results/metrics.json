@@ -12,22 +12,22 @@
   },
   "leave_one_signer_out": {
     "S1": {
-      "frame_acc": 0.7427972760607648,
-      "video_acc": 0.7794871794871795,
+      "frame_acc": 0.7765845992666317,
+      "video_acc": 0.8102564102564103,
       "letters": 49
     },
     "S2": {
-      "frame_acc": 0.7458622530699413,
-      "video_acc": 0.7846153846153846,
+      "frame_acc": 0.7802989855846236,
+      "video_acc": 0.8205128205128205,
       "letters": 49
     },
     "S3": {
-      "frame_acc": 0.6118055555555556,
-      "video_acc": 0.7777777777777778,
+      "frame_acc": 0.5277777777777778,
+      "video_acc": 0.6527777777777778,
       "letters": 36
     }
   },
-  "loso_mean_frame_acc": 0.700155028228754,
-  "loso_mean_video_acc": 0.7806267806267807,
-  "random_frame_split_acc": 0.9767346938775511
+  "loso_mean_frame_acc": 0.6948871208763444,
+  "loso_mean_video_acc": 0.7611823361823361,
+  "random_frame_split_acc": 0.9844897959183674
 }

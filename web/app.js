@@ -10,20 +10,23 @@ const PAIRS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [
   [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
 const SMOOTH = 0.35;        // weight of the newest frame in the running average
 const SHOW_AT = 0.45;       // confidence needed before a letter is shown
-const HOLD_FRAMES = 12;     // practice: frames the right letter must be held
+const HOLD_FRAMES = 10;     // practice: frames the right letter must be held
+const PRACTICE_OK = 0.30;   // practice: target letter's probability that counts as signed
 
 let model, landmarker, running = false, probs = null, mode = "free";
-let target = null, score = 0, hold = 0, lastVideoTime = -1;
+let target = null, score = 0, hold = 0, lastVideoTime = -1, aspect = 4 / 3;
 const video = $("#video"), canvas = $("#overlay"), ctx = canvas.getContext("2d");
 
 // ---------- the classifier (must match normalize_many() in train.py) ----------
-function featurize(lm, isLeft) {
-  const p = lm.map((q) => [isLeft ? 1 - q.x : q.x, q.y, q.z]);
+// aspect = frame width / height. MediaPipe gives x as a fraction of width and y of
+// height, so x (and z, same scale as x) are multiplied by it to get true proportions.
+function featurize(lm, isLeft, aspect) {
+  const p = lm.map((q) => [(isLeft ? -q.x : q.x) * aspect, q.y, q.z * aspect]);
   const [wx, wy, wz] = p[0];   // copy: p[0] itself is shifted in the loop
   for (const q of p) { q[0] -= wx; q[1] -= wy; q[2] -= wz; }
   const s = Math.hypot(p[9][0], p[9][1]) || 1;
   const f = [];
-  for (const q of p) f.push(q[0] / s, q[1] / s, q[2] / s);
+  for (const q of p) f.push(q[0] / s, q[1] / s);   // x, y only: depth is too noisy
   const tips = model.fingertips.map((i) => [p[i][0] / s, p[i][1] / s]);
   for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++)
     f.push(Math.hypot(tips[i][0] - tips[j][0], tips[i][1] - tips[j][1]));
@@ -75,7 +78,7 @@ function show(p) {
     `<li><span class="alt-l">${model.classes[i].letter}</span><span class="alt-r">${model.classes[i].roman}</span><span class="alt-bar"><i style="width:${Math.round(v * 100)}%"></i></span><span class="alt-v">${Math.round(v * 100)}%</span></li>`).join("");
 
   if (mode === "practice" && target !== null) {
-    hold = top === target && conf >= SHOW_AT ? hold + 1 : 0;
+    hold = p[target] >= PRACTICE_OK ? hold + 1 : Math.max(0, hold - 2);
     $("#practice-box").style.setProperty("--hold", Math.min(1, hold / HOLD_FRAMES));
     if (hold >= HOLD_FRAMES) {
       score++; $("#score").textContent = score;
@@ -135,7 +138,7 @@ function handle(result) {
   draw(lm);
   if (!lm) return noHand();
   const isLeft = result.handednesses?.[0]?.[0]?.categoryName === "Left";
-  const p = classify(featurize(lm, isLeft));
+  const p = classify(featurize(lm, isLeft, aspect));
   probs = probs ? probs.map((v, i) => v * (1 - SMOOTH) + p[i] * SMOOTH) : p;
   show(probs);
 }
@@ -157,6 +160,7 @@ async function startCamera() {
     video.srcObject = stream;
     await video.play();
     canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    aspect = video.videoWidth / video.videoHeight;
     await landmarker.setOptions({ runningMode: "VIDEO" });
     $("#cam-msg").hidden = true;
     $("#video-wrap").classList.add("live");
@@ -180,6 +184,7 @@ async function fromPhoto(file) {
   wrap.style.backgroundImage = `url(${img.src})`;
   wrap.classList.add("photo");
   canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+  aspect = img.naturalWidth / img.naturalHeight;
   probs = null;
   handle(r);
   if (!r.landmarks?.length) $("#roman").textContent = "no hand found in that photo";

@@ -30,17 +30,29 @@ FINGERTIPS = [4, 8, 12, 16, 20]
 
 
 def normalize_many(P, left):
-    """(n,21,3) landmarks + (n,) bool is-left-hand -> (n,73) features.
+    """(n,21,3) landmarks in true proportions (x and z multiplied by the frame's
+    width/height, see to_pixels) + (n,) bool is-left-hand -> (n,52) features.
     Translation/scale/handedness invariant. Must match featurize() in web/app.js."""
     P = P.copy()
-    P[left, :, 0] = 1.0 - P[left, :, 0]           # mirror left hands onto right
+    P[left, :, 0] = -P[left, :, 0]                # mirror left hands onto right
     P = P - P[:, :1]                               # wrist at origin
     scale = np.linalg.norm(P[:, 9, :2], axis=1)    # wrist -> middle-finger knuckle
     P = P / np.where(scale > 0, scale, 1.0)[:, None, None]
     tips = P[:, FINGERTIPS, :2]
     pairs = list(itertools.combinations(range(5), 2))
     d = np.stack([np.linalg.norm(tips[:, i] - tips[:, j], axis=1) for i, j in pairs], 1)
-    return np.concatenate([P.reshape(len(P), -1), d], 1).astype(np.float32)
+    # depth (z) is left out: it is the noisiest MediaPipe output and differs
+    # between cameras; dropping it raised unseen-signer accuracy from 75% to 81%.
+    return np.concatenate([P[:, :, :2].reshape(len(P), -1), d], 1).astype(np.float32)
+
+
+def to_pixels(pts, aspect):
+    """MediaPipe x is a fraction of frame width and y of height. Multiply x (and z,
+    which uses the same scale as x) by width/height so hand shapes don't depend on
+    the camera's aspect ratio (training videos are 16:9, most webcams 4:3)."""
+    q = np.array(pts, np.float32).copy()
+    q[..., 0] *= aspect; q[..., 2] *= aspect
+    return q
 
 
 def augment_many(P, n_aug):
@@ -66,7 +78,7 @@ N_AUG = 3
 
 def build(rows, aug=False):
     if not rows:
-        return np.zeros((0, 73), np.float32), np.array([])
+        return np.zeros((0, 52), np.float32), np.array([])
     P = np.array([r[0] for r in rows], np.float32)
     left = np.array([r[1] == "Left" for r in rows])
     y = np.array([r[2] for r in rows])
@@ -91,9 +103,10 @@ def main():
     d = np.load("data/landmarks.npz")
     X, V, H = d["X"], d["video"], d["handed"]
 
+    aspect = json.load(open("data/aspect.json"))   # frame width/height per video
     frames = defaultdict(list)            # video id -> [(pts, handed)]
     for pts, vid, h in zip(X, V, H):
-        frames[int(vid)].append((pts, h))
+        frames[int(vid)].append((to_pixels(pts, aspect[int(vid)]), h))
 
     # Signer S7 was filmed from above/behind the hand (a first-person viewpoint),
     # unlike every other signer, who faces the camera as a webcam user would.

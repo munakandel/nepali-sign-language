@@ -14,7 +14,7 @@ const cases = JSON.parse(fs.readFileSync("results/web_check_cases.json", "utf8")
 let same = 0, maxDiff = 0;
 for (const c of cases) {
   const lm = c.points.map(([x, y, z]) => ({ x, y, z }));
-  const p = classify(featurize(lm, c.left));
+  const p = classify(featurize(lm, c.left, c.aspect));
   const top = p.indexOf(Math.max(...p));
   same += model.classes[top].letter === c.python_letter;
   maxDiff = Math.max(maxDiff, Math.abs(p[top] - c.python_prob));
