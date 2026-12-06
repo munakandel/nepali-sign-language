@@ -100,7 +100,7 @@ function show(p) {
     document.querySelector(`.cell[data-i="${top}"]`)?.classList.add("on");
   } else {
     $("#big").textContent = "…";
-    $("#roman").textContent = "not sure yet: hold the sign still";
+    $("#roman").textContent = "hold still…";
   }
   $("#conf-bar").style.width = `${Math.round(conf * 100)}%`;
   $("#conf").textContent = `${Math.round(conf * 100)}% confident`;
@@ -255,7 +255,7 @@ async function init() {
   buildGrid();
   updateMySigns();
   fetch("metrics.json?v=4").then((r) => (r.ok ? r.json() : null)).then((m) => {
-    if (m) $("#acc-line").textContent = `Tested on people it never saw during training, it names the right letter for ${Math.round(m.loso_mean_video_acc * 100)}% of signs (averaged over each sign's frames).`;
+    if (m && $("#acc-line")) $("#acc-line").textContent = `Tested on people it never saw during training, it names the right letter for ${Math.round(m.loso_mean_video_acc * 100)}% of signs (averaged over each sign's frames).`;
   }).catch(() => {});
   document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
   $("#skip").addEventListener("click", () => setTarget());

@@ -19,7 +19,7 @@ LAYOUT: camera and readout side by side, alphabet chart below, stacking on phone
 :root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
 * { box-sizing: border-box; min-width: 0 }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Mukta", system-ui, sans-serif; overflow-x: clip }
-.top, .stage, .chart, .about { max-width: 1180px; margin: 0 auto; padding-inline: max(4vw, 16px) }
+.top, .stage, .chart, .about, footer.credit { max-width: 1180px; margin: 0 auto; padding-inline: max(4vw, 16px) }
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 32px; padding-top: clamp(20px, 3vw, 36px); padding-bottom: 18px }
 h1 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.05; margin: 0; font-weight: 800; letter-spacing: -.01em; text-wrap: balance }
 .sub { margin: 6px 0 0; color: var(--muted); max-width: 46em }
@@ -102,3 +102,4 @@ h1 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.05; margin: 0; font-wei
   .about-grid { grid-template-columns: minmax(0, 1fr) }
 }
 @media (prefers-reduced-motion: reduce) { .meter i, .practice::after { transition: none } }
+footer.credit { max-width: 1180px; padding-top: 28px; padding-bottom: 40px; }
